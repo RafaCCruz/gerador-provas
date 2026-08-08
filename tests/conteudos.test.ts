@@ -17,4 +17,10 @@ describe("conteudos", () => {
   it("retorna tópicos para uma matéria", () => {
     expect(topicosDaMateria("matematica").length).toBeGreaterThan(3);
   });
+
+  it("toda matéria tem tópicos", () => {
+    for (const m of MATERIAS) {
+      expect(topicosDaMateria(m.id).length).toBeGreaterThan(0);
+    }
+  });
 });
