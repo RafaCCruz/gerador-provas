@@ -36,6 +36,7 @@ export async function salvarProva(userId: string, dados: ProvaCompleta): Promise
   const provaId = pRow.id;
 
   const linhasQuestoes = dados.questoes.map((q, i) => ({
+    id: q.id, // preserva o id do cliente, casando com as chaves do gabarito
     prova_id: provaId,
     tipo: q.tipo,
     topico: q.topico,
@@ -78,8 +79,16 @@ export async function substituirQuestao(userId: string, provaId: string, questao
     .from("prova_questoes")
     .insert({ prova_id: provaId, tipo: nova.tipo, topico: nova.topico, enunciado: nova.enunciado, alternativas: nova.tipo === "objetiva" ? (nova as QuestaoObjetiva).alternativas : [], correta: nova.tipo === "objetiva" ? (nova as QuestaoObjetiva).correta : null, imagem: nova.imagem, ordem: 0 });
   if (insErr) throw new Error(`Falha ao inserir nova questão: ${insErr.message}`);
+  const { data: gAtual } = await supabase.from("gabarito").select("conteudo").eq("prova_id", provaId).single();
+  const conteudo = (gAtual?.conteudo ?? { objetivas: {}, discursivas: {} });
   if (nova.tipo === "objetiva") {
-    const { error: gErr } = await supabase.from("gabarito").update({ conteudo: { objetivas: { [nova.id]: ["A", "B", "C", "D", "E", "F"][(nova as QuestaoObjetiva).correta] ?? "A" } } }).eq("prova_id", provaId);
+    const letra = ["A", "B", "C", "D", "E", "F"][(nova as QuestaoObjetiva).correta] ?? "A";
+    const { error: gErr } = await supabase.from("gabarito").update({ conteudo: { objetivas: { ...(conteudo.objetivas ?? {}), [nova.id]: letra }, discursivas: conteudo.discursivas ?? {} } }).eq("prova_id", provaId);
+    if (gErr) throw new Error(`Falha ao atualizar gabarito: ${gErr.message}`);
+  } else {
+    // troca de discursiva: remover chave antiga + gravar nova resposta
+    const disc = { ...(conteudo.discursivas ?? {}), [nova.id]: (nova as QuestaoDiscursiva).respostaEsperada };
+    const { error: gErr } = await supabase.from("gabarito").update({ conteudo: { objetivas: conteudo.objetivas ?? {}, discursivas: disc } }).eq("prova_id", provaId);
     if (gErr) throw new Error(`Falha ao atualizar gabarito: ${gErr.message}`);
   }
 }
