@@ -77,7 +77,7 @@ export async function substituirQuestao(userId: string, provaId: string, questao
   if (delErr) throw new Error(`Falha ao remover questão: ${delErr.message}`);
   const { error: insErr } = await supabase
     .from("prova_questoes")
-    .insert({ prova_id: provaId, tipo: nova.tipo, topico: nova.topico, enunciado: nova.enunciado, alternativas: nova.tipo === "objetiva" ? (nova as QuestaoObjetiva).alternativas : [], correta: nova.tipo === "objetiva" ? (nova as QuestaoObjetiva).correta : null, imagem: nova.imagem, ordem: 0 });
+    .insert({ id: nova.id, prova_id: provaId, tipo: nova.tipo, topico: nova.topico, enunciado: nova.enunciado, alternativas: nova.tipo === "objetiva" ? (nova as QuestaoObjetiva).alternativas : [], correta: nova.tipo === "objetiva" ? (nova as QuestaoObjetiva).correta : null, imagem: nova.imagem, ordem: 0 });
   if (insErr) throw new Error(`Falha ao inserir nova questão: ${insErr.message}`);
   const { data: gAtual } = await supabase.from("gabarito").select("conteudo").eq("prova_id", provaId).single();
   const conteudo = (gAtual?.conteudo ?? { objetivas: {}, discursivas: {} });
@@ -87,7 +87,9 @@ export async function substituirQuestao(userId: string, provaId: string, questao
     if (gErr) throw new Error(`Falha ao atualizar gabarito: ${gErr.message}`);
   } else {
     // troca de discursiva: remover chave antiga + gravar nova resposta
-    const disc = { ...(conteudo.discursivas ?? {}), [nova.id]: (nova as QuestaoDiscursiva).respostaEsperada };
+    const disc = { ...(conteudo.discursivas ?? {}) };
+    delete disc[questaoId]; // se nova.id === questaoId, é inócuo; evita chave órfã se um dia diferirem
+    disc[nova.id] = (nova as QuestaoDiscursiva).respostaEsperada;
     const { error: gErr } = await supabase.from("gabarito").update({ conteudo: { objetivas: conteudo.objetivas ?? {}, discursivas: disc } }).eq("prova_id", provaId);
     if (gErr) throw new Error(`Falha ao atualizar gabarito: ${gErr.message}`);
   }
