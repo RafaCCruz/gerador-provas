@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { MATERIAS, ANOS } from "@/lib/prova/conteudos";
 import type { ConfigGeracao, EstruturaProva, TipoDeficiencia } from "@/lib/prova/tipos";
-import { gerarProvaStreaming } from "@/lib/prova/gerar-stream";
+import { gerarProvaStreaming, type StreamHandle } from "@/lib/prova/gerar-stream";
 import { StepMateriaAno } from "./StepMateriaAno";
 import { StepConteudo } from "./StepConteudo";
 import { StepEstrutura } from "./StepEstrutura";
@@ -26,6 +26,7 @@ export function AppShell() {
   const [gerando, setGerando] = useState(false);
   const [status, setStatus] = useState<string>();
   const [erro, setErro] = useState<string | null>(null);
+  const streamRef = useRef<StreamHandle | null>(null);
   const router = useRouter();
 
   const materia = MATERIAS.find((m) => m.id === materiaId);
@@ -52,19 +53,36 @@ export function AppShell() {
     setErro(null);
     setStatus(undefined);
     try {
-      const provaId = await gerarProvaStreaming(config, (p) => {
+      const handle = gerarProvaStreaming(config, (p) => {
         if (p.tipo === "inicio") setStatus(`Gerando ${p.total} questões...`);
         else if (p.tipo === "topico") setStatus(`Gerando questões de ${p.topico}...`);
         else if (p.tipo === "pronto") setStatus("Prova pronta!");
       });
+      streamRef.current = handle;
+      const provaId = await handle.promise;
       router.push(`/prova/${provaId}`);
     } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return; // cancelado pelo usuário — tela já voltou ao formulário
       setErro(e instanceof Error ? e.message : "Erro ao gerar a prova.");
       setGerando(false);
+    } finally {
+      streamRef.current = null;
     }
   }
 
-  if (gerando) return <GeneratingScreen status={status} />;
+  if (gerando) {
+    return (
+      <GeneratingScreen
+        status={status}
+        onCancel={() => {
+          streamRef.current?.abort();
+          streamRef.current = null;
+          setGerando(false);
+          setStatus(undefined);
+        }}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-12">
