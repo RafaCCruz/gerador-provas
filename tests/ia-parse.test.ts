@@ -36,4 +36,8 @@ describe("validarGeracao", () => {
   it("lança erro em JSON malformado", () => {
     expect(() => validarGeracao({ enunciado: "sem alternativas" })).toThrow();
   });
+
+  it("lança erro quando correta está fora do range das alternativas", () => {
+    expect(() => validarGeracao({ topico: "x", enunciado: "y", alternativas: ["a", "b", "c"], correta: 9 })).toThrow();
+  });
 });

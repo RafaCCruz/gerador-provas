@@ -3,13 +3,23 @@ import type { Questao, QuestaoDiscursiva, QuestaoObjetiva } from "@/lib/prova/ti
 
 export class ErroGeracao extends Error {}
 
-export const ObjetivaSchema = z.object({
-  topico: z.string().min(1),
-  enunciado: z.string().min(1),
-  alternativas: z.array(z.string().min(1)).min(2).max(6),
-  correta: z.number().int().min(0),
-  imagem: z.string().url().nullable().optional(),
-});
+export const ObjetivaSchema = z
+  .object({
+    topico: z.string().min(1),
+    enunciado: z.string().min(1),
+    alternativas: z.array(z.string().min(1)).min(2).max(6),
+    correta: z.number().int().min(0),
+    imagem: z.string().url().nullable().optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.correta >= val.alternativas.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["correta"],
+        message: "correta deve ser um índice válido das alternativas",
+      });
+    }
+  });
 
 export const DiscursivaSchema = z.object({
   topico: z.string().min(1),
@@ -34,7 +44,7 @@ export function extrairJson(texto: string): unknown {
 
 export function validarGeracao(dados: unknown): Questao {
   const obj = dados as Record<string, unknown>;
-  const temAlternativas = Array.isArray(obj?.alternativas) && (obj.alternativas as unknown[]).length > 0;
+  const temAlternativas = Array.isArray(obj?.alternativas) && (obj.alternativas as unknown[]).length >= 2;
   const schema = temAlternativas ? ObjetivaSchema : DiscursivaSchema;
   const r = schema.safeParse(dados);
   if (!r.success) {
