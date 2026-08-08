@@ -25,6 +25,7 @@ export function StepEstrutura({ estrutura, onChange }: Props) {
             type="number"
             min={1}
             max={30}
+            step={1}
             value={estrutura.objetivas}
             onChange={(e) => onChange({ ...estrutura, objetivas: Number(e.target.value) })}
           />
@@ -36,6 +37,7 @@ export function StepEstrutura({ estrutura, onChange }: Props) {
             type="number"
             min={0}
             max={20}
+            step={1}
             value={estrutura.discursivas}
             onChange={(e) => onChange({ ...estrutura, discursivas: Number(e.target.value) })}
           />

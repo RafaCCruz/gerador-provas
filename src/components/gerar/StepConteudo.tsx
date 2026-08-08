@@ -63,6 +63,7 @@ export function StepConteudo({ materiaId, topicos, conteudoLivre, onChange }: Pr
         <Textarea
           id="conteudoLivre"
           rows={4}
+          maxLength={2000}
           value={conteudoLivre}
           onChange={(e) => onChange(selecionados, e.target.value)}
           placeholder="Ex.: revisão de frações com operações mistas..."

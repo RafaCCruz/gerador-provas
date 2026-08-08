@@ -32,8 +32,8 @@ export function AppShell() {
 
   const passoValido = () => {
     if (passo === 0) return !!materiaId && !!ano;
-    if (passo === 1) return topicos.length > 0 || conteudoLivre.trim().length > 0;
-    if (passo === 2) return estrutura.objetivas >= 1 && estrutura.objetivas <= 30 && estrutura.discursivas >= 0 && estrutura.discursivas <= 20;
+    if (passo === 1) return topicos.length > 0;
+    if (passo === 2) return estrutura.objetivas >= 1 && estrutura.objetivas <= 30 && estrutura.discursivas >= 0 && estrutura.discursivas <= 20 && Number.isInteger(estrutura.objetivas) && Number.isInteger(estrutura.discursivas);
     return true;
   };
 
