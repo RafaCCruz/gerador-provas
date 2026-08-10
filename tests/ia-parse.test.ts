@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extrairJson, validarGeracao } from "@/lib/ia/parse";
+import { latexParaTexto } from "@/lib/ia/latex";
 
 describe("extrairJson", () => {
   it("extrai JSON puro", () => {
@@ -31,6 +32,24 @@ describe("extrairJson", () => {
 
   it("lança erro quando não há JSON válido", () => {
     expect(() => extrairJson("A IA não respondeu com JSON.")).toThrow(/JSON/);
+  });
+});
+
+describe("latexParaTexto", () => {
+  it("converte frações", () => {
+    expect(latexParaTexto("$\\frac{3}{8}$")).toBe("3/8");
+  });
+
+  it("converte potências em superíndice", () => {
+    expect(latexParaTexto("$x^2$ e $2^{10}$")).toBe("x² e 2¹⁰");
+  });
+
+  it("converte raízes e símbolos", () => {
+    expect(latexParaTexto("$\\sqrt{2}$ ≈ 1,41; $\\pi$ ≈ 3,14")).toBe("√2 ≈ 1,41; π ≈ 3,14");
+  });
+
+  it("converte fração dentro de alternativa", () => {
+    expect(latexParaTexto("$\\frac{3}{8}$ da pizza")).toBe("3/8 da pizza");
   });
 });
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { latexParaTexto } from "./latex";
 import type { Questao, QuestaoDiscursiva, QuestaoObjetiva } from "@/lib/prova/tipos";
 
 export class ErroGeracao extends Error {}
@@ -65,12 +66,13 @@ export function validarGeracao(dados: unknown): Questao {
   if (!r.success) {
     throw new ErroGeracao(`Questão inválida: ${r.error.issues.map((i) => i.path.join(".") + " " + i.message).join("; ")}`);
   }
+  const limpar = (t: string) => latexParaTexto(t);
   if (temAlternativas) {
     const o = r.data as z.infer<typeof ObjetivaSchema>;
-    const q: QuestaoObjetiva = { id: "", tipo: "objetiva", topico: o.topico, enunciado: o.enunciado, alternativas: o.alternativas, correta: o.correta, imagem: o.imagem ?? null };
+    const q: QuestaoObjetiva = { id: "", tipo: "objetiva", topico: limpar(o.topico), enunciado: limpar(o.enunciado), alternativas: o.alternativas.map(limpar), correta: o.correta, imagem: o.imagem ?? null };
     return q;
   }
   const d = r.data as z.infer<typeof DiscursivaSchema>;
-  const q: QuestaoDiscursiva = { id: "", tipo: "discursiva", topico: d.topico, enunciado: d.enunciado, imagem: d.imagem ?? null, respostaEsperada: d.resposta_esperada };
+  const q: QuestaoDiscursiva = { id: "", tipo: "discursiva", topico: limpar(d.topico), enunciado: limpar(d.enunciado), imagem: d.imagem ?? null, respostaEsperada: limpar(d.resposta_esperada) };
   return q;
 }
