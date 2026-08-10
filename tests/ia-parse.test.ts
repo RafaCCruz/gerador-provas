@@ -11,6 +11,27 @@ describe("extrairJson", () => {
     const r = extrairJson("Aqui:\n```json\n{\"enunciado\":\"y\"}\n```\nfim");
     expect((r as any).enunciado).toBe("y");
   });
+
+  it("extrai array JSON (formato do prompt)", () => {
+    const r = extrairJson('[{"enunciado":"x","alternativas":["a","b"],"correta":0}]');
+    expect(Array.isArray(r)).toBe(true);
+    expect((r as any[])[0].enunciado).toBe("x");
+  });
+
+  it("extrai array com texto ao redor", () => {
+    const r = extrairJson("Claro! Aqui está:\n[{\"enunciado\":\"y\",\"alternativas\":[\"a\",\"b\"],\"correta\":1}]\nEspero ter ajudado.");
+    expect(Array.isArray(r)).toBe(true);
+    expect((r as any[])[0].enunciado).toBe("y");
+  });
+
+  it("extrai JSON com texto extra depois (gemini append)", () => {
+    const r = extrairJson('{"enunciado":"x","alternativas":["a","b"],"correta":0}\n\nEssas foram as questões geradas.');
+    expect((r as any).enunciado).toBe("x");
+  });
+
+  it("lança erro quando não há JSON válido", () => {
+    expect(() => extrairJson("A IA não respondeu com JSON.")).toThrow(/JSON/);
+  });
 });
 
 describe("validarGeracao", () => {

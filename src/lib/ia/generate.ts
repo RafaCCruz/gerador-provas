@@ -15,6 +15,9 @@ export async function gerarBlocoPorTopico(p: ParamsPrompt): Promise<{ questoes: 
         model: modeloAtivo(),
         messages: [{ role: "user", content: prompt }],
         temperature: 0.7,
+        // suportado pelo gemini via túnel; alguns provedores ignoram, então o
+        // extrairJson robusto é a defesa final
+        response_format: { type: "json_object" } as never,
       });
       const texto = resp.choices[0]?.message?.content ?? "";
       const dados = extrairJson(texto);

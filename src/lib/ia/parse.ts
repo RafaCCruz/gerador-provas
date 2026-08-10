@@ -28,18 +28,33 @@ export const DiscursivaSchema = z.object({
   imagem: z.string().url().nullable().optional(),
 });
 
+function tentarParse(corpo: string, abrir: string, fechar: string): unknown {
+  const inicio = corpo.indexOf(abrir);
+  if (inicio === -1) return undefined;
+  // IAs comuns acrescentam texto antes/depois do JSON — tenta do último fechamento pra
+  // trás, recuando quando o parse falha (ex: "...} texto extra" depois do bloco).
+  let fim = corpo.lastIndexOf(fechar);
+  while (fim > inicio) {
+    try {
+      return JSON.parse(corpo.slice(inicio, fim + 1));
+    } catch {
+      fim = corpo.lastIndexOf(fechar, fim - 1);
+    }
+  }
+  return undefined;
+}
+
 export function extrairJson(texto: string): unknown {
   const fenced = texto.match(/```(?:json)?\s*([\s\S]*?)```/);
   const corpo = fenced ? fenced[1] : texto;
-  const inicio = corpo.indexOf("{");
-  const fim = corpo.lastIndexOf("}");
-  if (inicio === -1 || fim === -1 || fim <= inicio) throw new ErroGeracao("JSON não encontrado na resposta da IA.");
-  const fatia = corpo.slice(inicio, fim + 1);
-  try {
-    return JSON.parse(fatia);
-  } catch (e) {
-    throw new ErroGeracao(`JSON inválido retornado pela IA: ${(e as Error).message}`);
-  }
+  // Só tenta array se a resposta começa com "[" (antes de qualquer "{") — evita
+  // pegar o array interno de "alternativas" como se fosse a resposta.
+  const temArrayNoInicio = corpo.indexOf("[") < corpo.indexOf("{") && corpo.indexOf("[") !== -1;
+  const comoArray = temArrayNoInicio ? tentarParse(corpo, "[", "]") : undefined;
+  if (comoArray !== undefined) return comoArray;
+  const comoObjeto = tentarParse(corpo, "{", "}");
+  if (comoObjeto !== undefined) return comoObjeto;
+  throw new ErroGeracao("JSON inválido retornado pela IA: nenhum bloco JSON válido encontrado.");
 }
 
 export function validarGeracao(dados: unknown): Questao {
