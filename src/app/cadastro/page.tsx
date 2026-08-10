@@ -24,6 +24,11 @@ export default function CadastroPage() {
       const { error: perfilErr } = await supabase.from("profiles").insert({ id: data.user.id, nome, escola });
       if (perfilErr) console.error("erro ao inserir perfil:", perfilErr);
     }
+    // se signUp não retornou sessão (ex: auto-confirm desligado), loga direto
+    if (!data.session) {
+      const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password: senha });
+      if (loginErr) { setErro(loginErr.message); setLoading(false); return; }
+    }
     router.push("/gerar");
     router.refresh();
   }
